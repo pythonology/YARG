@@ -650,7 +650,7 @@ namespace YARG.Menu.Online
                     bool anyAvailable = false;
                     foreach (var candidate in candidates)
                     {
-                        if (entry.HasInstrument(candidate))
+                        if (HasPlayableInstrument(entry, candidate))
                         {
                             anyAvailable = true;
                             break;
@@ -668,6 +668,21 @@ namespace YARG.Menu.Online
                 }
             }
             return playable;
+        }
+
+        // Keep the drum conversions in sync with DifficultySelectMenu.HasPlayableInstrument, otherwise
+        // the lobby hides songs that the player would be allowed to pick there.
+        private static bool HasPlayableInstrument(SongEntry entry, Instrument instrument)
+        {
+            return entry.HasInstrument(instrument) || instrument switch
+            {
+                // Allow 5 -> 4-lane conversions to be played on 4-lane
+                Instrument.FourLaneDrums or
+                Instrument.ProDrums      => entry.HasInstrument(Instrument.FiveLaneDrums),
+                // Allow 4 -> 5-lane conversions to be played on 5-lane
+                Instrument.FiveLaneDrums => entry.HasInstrument(Instrument.ProDrums),
+                _ => false
+            };
         }
 
         private void OnSongPicked(HashWrapper hash)
